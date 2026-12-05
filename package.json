@@ -48,6 +48,7 @@
     "devDependencies": {
         "@actions/expressions": "0.3.62",
         "@astrojs/check": "0.9.12",
+        "@emnapi/runtime": "1.11.3",
         "@playwright/test": "1.65.1",
         "@types/node": "24.19.4",
         "eslint": "10.15.0",
