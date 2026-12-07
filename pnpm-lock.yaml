@@ -191,9 +191,6 @@ importers:
       '@astrojs/check':
         specifier: 0.9.12
         version: 0.9.12(@emnapi/runtime@1.11.3)(prettier-plugin-astro@1.1.2(prettier@3.10.2))(prettier@3.10.2)(typescript@6.0.3)
-      '@emnapi/runtime':
-        specifier: 1.11.3
-        version: 1.11.3
       '@playwright/test':
         specifier: 1.65.2
         version: 1.65.2
