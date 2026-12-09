@@ -487,16 +487,31 @@
     }
     .profile {
         display: grid;
-        grid-template-columns: 50% minmax(0, 1fr);
+        grid-template-columns: 25% minmax(0, 1fr);
         gap: 16px;
         align-items: start;
         padding: 16px;
     }
-    .profile .socials {
-        flex-wrap: wrap;
+    .profile-image {
+        display: contents;
+    }
+    .profile .avatar {
+        grid-column: 1;
+        grid-row: 1;
+        margin-bottom: 0;
     }
     .profile-content {
+        grid-column: 2;
+        grid-row: 1;
         min-width: 0;
+    }
+    .avatar-credit {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        margin-bottom: 0;
+    }
+    .profile .socials {
+        flex-wrap: wrap;
     }
     .profile h2 {
         font-size: 20px;
