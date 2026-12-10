@@ -487,16 +487,32 @@
     }
     .profile {
         display: grid;
-        grid-template-columns: 50% minmax(0, 1fr);
+        grid-template-columns: 12.5% minmax(0, max-content);
+        justify-content: center;
         gap: 16px;
-        align-items: start;
+        align-items: center;
         padding: 16px;
+    }
+    .profile-image {
+        display: contents;
+    }
+    .profile .avatar {
+        grid-column: 1;
+        grid-row: 1;
+        margin-bottom: 0;
+    }
+    .profile-content {
+        grid-column: 2;
+        grid-row: 1;
+        min-width: 0;
+    }
+    .avatar-credit {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        margin-bottom: 0;
     }
     .profile .socials {
         flex-wrap: wrap;
-    }
-    .profile-content {
-        min-width: 0;
     }
     .profile h2 {
         font-size: 20px;

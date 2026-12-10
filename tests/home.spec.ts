@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("プロフィール画像はモバイルで半幅、PCで全幅になり、自己紹介文が画面内に収まる", async ({
+test("プロフィール画像はモバイルで8分の1幅、PCで全幅になり、モバイルでは自己紹介文と並べて中央に寄せ、画面内に収まる", async ({
     page,
 }) => {
     for (const path of ["/", "/posts/sample/"]) {
@@ -15,7 +15,7 @@ test("プロフィール画像はモバイルで半幅、PCで全幅になり、
                 parseFloat(style.paddingRight)
             );
         });
-        const imageRatio = page.viewportSize()!.width < 1200 ? 0.5 : 1;
+        const imageRatio = page.viewportSize()!.width < 1200 ? 0.125 : 1;
         expect(image!.width).toBeCloseTo(contentWidth * imageRatio, 0);
         expect(image!.height).toBeCloseTo(image!.width, 0);
         if (page.viewportSize()!.width < 1200) {
@@ -23,7 +23,28 @@ test("プロフィール画像はモバイルで半幅、PCで全幅になり、
                 .locator(".profile-content")
                 .boundingBox();
             expect(content!.x).toBeGreaterThanOrEqual(image!.x + image!.width);
-            expect(content!.y).toBeCloseTo(image!.y, 0);
+            expect(content!.y + content!.height / 2).toBeCloseTo(
+                image!.y + image!.height / 2,
+                0,
+            );
+            const inner = await profile.evaluate((el) => {
+                const rect = el.getBoundingClientRect();
+                const style = getComputedStyle(el);
+                return {
+                    left:
+                        rect.left +
+                        parseFloat(style.borderLeftWidth) +
+                        parseFloat(style.paddingLeft),
+                    right:
+                        rect.right -
+                        parseFloat(style.borderRightWidth) -
+                        parseFloat(style.paddingRight),
+                };
+            });
+            expect(image!.x - inner.left).toBeCloseTo(
+                inner.right - (content!.x + content!.width),
+                0,
+            );
         }
         expect(
             await profile.evaluate((el) => el.scrollWidth <= el.clientWidth),
