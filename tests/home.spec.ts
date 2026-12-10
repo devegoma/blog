@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("プロフィール画像はモバイルで4分の1幅、PCで全幅になり、自己紹介文が画面内に収まる", async ({
+test("プロフィール画像はモバイルで8分の1幅、PCで全幅になり、自己紹介文が画面内に収まる", async ({
     page,
 }) => {
     for (const path of ["/", "/posts/sample/"]) {
@@ -15,7 +15,7 @@ test("プロフィール画像はモバイルで4分の1幅、PCで全幅にな�
                 parseFloat(style.paddingRight)
             );
         });
-        const imageRatio = page.viewportSize()!.width < 1200 ? 0.25 : 1;
+        const imageRatio = page.viewportSize()!.width < 1200 ? 0.125 : 1;
         expect(image!.width).toBeCloseTo(contentWidth * imageRatio, 0);
         expect(image!.height).toBeCloseTo(image!.width, 0);
         if (page.viewportSize()!.width < 1200) {
