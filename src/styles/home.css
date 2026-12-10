@@ -487,9 +487,10 @@
     }
     .profile {
         display: grid;
-        grid-template-columns: 12.5% minmax(0, 1fr);
+        grid-template-columns: 12.5% minmax(0, max-content);
+        justify-content: center;
         gap: 16px;
-        align-items: start;
+        align-items: center;
         padding: 16px;
     }
     .profile-image {
