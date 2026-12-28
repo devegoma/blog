@@ -39,7 +39,9 @@ test("404をPC・モバイルと両配色で表示できる", async ({
     viewport,
 }) => {
     test.skip(viewport!.width !== 390, "各ブラウザで一度だけ全幅を確認する");
-    await mkdir("output/issue-13-implementation", { recursive: true });
+    await mkdir("test-results/screenshots/issue-13-implementation", {
+        recursive: true,
+    });
     for (const width of [320, 390, 1280, 1440]) {
         await page.setViewportSize({
             width,
@@ -99,7 +101,7 @@ test("404をPC・モバイルと両配色で表示できる", async ({
                 true,
             );
             await page.screenshot({
-                path: `output/issue-13-implementation/${browserName}-${width}-${theme}.png`,
+                path: `test-results/screenshots/issue-13-implementation/${browserName}-${width}-${theme}.png`,
                 fullPage: true,
             });
             await page
