@@ -1,0 +1,4 @@
+{
+    "testDirs": ["tests", "unit-tests"],
+    "stopCheck": "pnpm lint && pnpm format:check && pnpm check"
+}

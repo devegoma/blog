@@ -19,6 +19,7 @@
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "check": "astro check",
+        "verify": "pnpm lint && pnpm format:check && pnpm check && pnpm test",
         "test": "pnpm test:unit && pnpm test:ci && pnpm test:content && pnpm test:rss && pnpm test:publication && pnpm test:drafts && pnpm test:tags && pnpm test:home && pnpm test:sitemap && pnpm test:search-metadata && pnpm test:social-metadata && pnpm test:build-targets && pnpm test:production-artifacts:cases && pnpm build && pnpm test:production-artifacts && pnpm build:verification && node scripts/check-search-artifacts.mjs dist-verification && playwright test",
         "test:home": "node scripts/check-home.mjs",
         "test:content": "node scripts/check-content.mjs",
