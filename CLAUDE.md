@@ -3,6 +3,16 @@
 本人が学習の記録を執筆・公開する個人ブログです。このファイルは、AI開発チーム（オーケストレーターとサブエージェント）がこのリポジトリで作業するときの手引きです。
 用語は [CONTEXT.md](CONTEXT.md) と [docs/GLOSSARY.md](docs/GLOSSARY.md)、Issueの扱いは [AGENTS.md](AGENTS.md) と `docs/agents/` に従います。
 
+## 共通ルールとの関係
+
+AI開発チームの役割・手順、フック、共通のコーディング規約と完了の定義は、`~/.claude/CLAUDE.md`（管理元は `devegoma/ai-team-harness`）にあります。食い違う場合はこのファイルを優先します。
+
+このリポジトリでの補足:
+
+- **完了判定コマンド**は `pnpm verify` です。
+- 終了前の検査は、時間のかかる `pnpm verify` の代わりに `pnpm lint && pnpm format:check && pnpm check` を実行します（[.claude/harness.json](.claude/harness.json) で指定）。
+- test-writer が書いてよいのは `tests/`（Playwright の `*.spec.ts` と `tests/fixtures/`）と `unit-tests/`（`*.test.mjs`）だけです。`scripts/check-*.mjs` の変更が必要なら、オーケストレーターに提案します。
+
 ## 技術構成
 
 - Astro 7（静的出力）+ MDX + Tailwind CSS 4
@@ -32,6 +42,7 @@ pnpm exec playwright install chromium firefox   # Linux では --with-deps を�
 
 - 同じ作業コピーで `pnpm test` を並行実行しないでください（`test-results/` や出力先を共有します）。
 - `pnpm test` は `output/` 配下のスクリーンショットを上書きします。意図した変更でなければ `git checkout -- output` で戻し、コミットに含めないでください。
+- 対象を絞ったテストは、単体なら `node --test unit-tests/<file>.test.mjs`、画面なら `pnpm build:verification` のあとに `pnpm exec playwright test tests/<file>.spec.ts` で実行します。
 - 開発中の素早い確認は `pnpm lint && pnpm format:check && pnpm check && pnpm test:unit`、仕上げは必ず `pnpm verify` です。
 
 ## 本番用と検証用の分離
@@ -75,49 +86,14 @@ pnpm exec playwright install chromium firefox   # Linux では --with-deps を�
 - AI チームは `main` へ直接マージ・push しません。`main` への反映は本番公開になるため、オーナーの判断に委ねます。
 - `.github/workflows/ci.yml` は `scripts/check-ci-deployment.mjs` と `scripts/check-ci-order.mjs` が構造を厳密に検査しています（ジョブは `checks` と `deploy` の2つだけ、など）。変更するときはこれらの検査も更新が必要か確認してください。
 
-## AI開発チームの役割
-
-GitHub Issue がタスクの待ち行列です。Grok Bot 側の開発マネージャーが Issue を読み、`claude -p` でこのリポジトリの Claude Code を起動します。
-
-メインの Claude Code セッションが**オーケストレーター**となり、`.claude/agents/` のサブエージェントに順番に作業を渡します。
-
-1. **test-writer（Red）**: Issue の受け入れ条件から失敗するテストだけを書く。実装ファイルは変更しない。
-2. **implementer（Green / Refactor）**: テストが通るまで実装し、そのあと整理する。
-3. **reviewer（読み取り専用）**: 差分を Issue と照らしてレビューし、`判定: 合格` か `判定: 差し戻し` を返す。
-
-オーケストレーターの手順:
-
-1. Issue の本文・コメント・ラベルを読み、受け入れ条件を箇条書きにする。曖昧で判断できない場合は実装せず、確認事項として報告する。
-2. test-writer → implementer → reviewer の順に委譲する。差し戻しは implementer（必要なら test-writer）に戻し、**最大3往復**まで。解消しなければ状況を報告して止める。
-3. 最後に自分で `pnpm verify` を実行し、成功を確認する。
-4. 変更をコミットし、結果（変更点、追加したテスト、`pnpm verify` の結果、reviewer の判定）を報告する。PR の作成やマージは、指示された場合だけ行う。
-
-テストが不要な変更（文書のみ等）では test-writer を省略できますが、理由を報告に書いてください。
-
-## フック（機械的な強制）
-
-`.claude/settings.json` のフックが次を強制します。
-
-- `PreToolUse`: test-writer は `tests/` と `unit-tests/` 以外への書き込みを拒否されます。reviewer はファイル編集と、書き込みを伴うシェルコマンドを拒否されます。
-- `Stop` / `SubagentStop`: 応答を終えるとき `pnpm lint && pnpm format:check && pnpm check` を実行し、失敗すると終了できず修正を求められます（test-writer は対象外）。
-
-フックは補助です。最終判定は `pnpm verify` と CI の `Checks` です。
-
-## コーディング規約
+## blog 固有のコーディング規約
 
 - 整形は Prettier に任せます（4スペース、LF、末尾改行）。
-- 既存の書き方・命名・構成に合わせ、関係ない整形やリファクタリングを混ぜないでください。
-- 文書・コメント・テスト名・コミットメッセージは日本語を基本とします（既存の慣習に合わせる）。
-- 依存関係を追加するときはバージョンを固定し（`save-exact`）、`pnpm-lock.yaml` を更新します。不要な依存は追加しません。
+- 依存関係を追加するときはバージョンを固定し（`save-exact`）、`pnpm-lock.yaml` を更新します。
 - 仕様を変えるときは、対応する `docs/specs/` の記述と矛盾しないか確認します。
-- 秘密値（トークン等）をファイル・ログ・コミットに書きません。`.env` はコミットしません。
-- テストを通すために、テストや検査スクリプトの期待値を弱めたり、テストを削除・skip したりしないでください。
 
-## 完了の定義
+## 完了の定義への追加条件
 
-- [ ] Issue の受け入れ条件を満たしている
-- [ ] 変更を検証するテストがある（バグ修正なら再発を検出できるテスト）
 - [ ] `pnpm verify` が成功する（Lint・整形・型・全テスト・ビルド）
-- [ ] reviewer の判定が `合格`
-- [ ] `output/` など意図しない差分が残っていない（`git status` で確認）
-- [ ] サイトの内容や挙動を、Issue の範囲を超えて変えていない
+- [ ] `output/` のスクリーンショットに意図しない差分が残っていない
+- [ ] 本番用と検証用の分離を崩していない（サンプルや下書きが本番ビルドに混ざらない）
