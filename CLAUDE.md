@@ -31,7 +31,7 @@ pnpm exec playwright install chromium firefox   # Linux では --with-deps を�
 | コマンド                                                | 内容                                                                                    |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | `pnpm verify`                                           | **完了判定用の一括チェック**。Lint → 整形チェック → 型チェック → `pnpm test` を順に実行 |
-| `pnpm lint`                                             | ESLint（`--max-warnings 0`）                                                            |
+| `pnpm lint`                                             | ESLint（`--max-warnings 0`）と `@emnapi/runtime` のプレリリース版の検出                 |
 | `pnpm format` / `pnpm format:check`                     | Prettier で整形 / 整形を検査                                                            |
 | `pnpm check`                                            | Astro / TypeScript の型チェック（※一括チェックではない）                                |
 | `pnpm test`                                             | 単体・各種検査・本番/検証ビルド・Playwright を直列実行（2〜4分）                        |

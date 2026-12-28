@@ -15,7 +15,7 @@
         "dev:verification": "node scripts/run-astro-verification.mjs dev",
         "build:verification": "node scripts/run-astro-verification.mjs build",
         "preview:verification": "node scripts/run-astro-verification.mjs preview",
-        "lint": "eslint . --max-warnings 0",
+        "lint": "eslint . --max-warnings 0 && node scripts/check-emnapi-runtime.mjs",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "check": "astro check",
