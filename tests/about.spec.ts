@@ -47,7 +47,9 @@ test("PCとモバイルの両配色で収まり、長い紹介文でも外部リ
     viewport,
 }) => {
     test.skip(viewport!.width !== 390, "各ブラウザで一度だけ全幅を確認する");
-    await mkdir("output/profile-implementation", { recursive: true });
+    await mkdir("test-results/screenshots/profile-implementation", {
+        recursive: true,
+    });
     for (const width of [320, 390, 1280, 1440, 1920]) {
         await page.setViewportSize({ width, height: width < 1200 ? 844 : 900 });
         for (const theme of ["light", "dark"] as const) {
@@ -85,7 +87,7 @@ test("PCとモバイルの両配色で収まり、長い紹介文でも外部リ
                 true,
             );
             await page.screenshot({
-                path: `output/profile-implementation/${browserName}-${width}-${theme}.png`,
+                path: `test-results/screenshots/profile-implementation/${browserName}-${width}-${theme}.png`,
                 fullPage: true,
             });
             await page.locator(".intro").evaluate((el) => {

@@ -237,7 +237,7 @@ test("記事詳細の配置・配色・目次・タグからの往復", async ({
     await page.evaluate(() => window.scrollTo(0, 0));
     if (mobile) await page.locator(".mobile-toc summary").click();
     await page.screenshot({
-        path: `output/issue-9-article-implementation/${testInfo.project.name}-light.png`,
+        path: `test-results/screenshots/issue-9-article-implementation/${testInfo.project.name}-light.png`,
         fullPage: true,
     });
     if (
@@ -246,7 +246,7 @@ test("記事詳細の配置・配色・目次・タグからの往復", async ({
         )
     ) {
         await page.screenshot({
-            path: `output/issue-9-article-implementation/${testInfo.project.name}-light-top.png`,
+            path: `test-results/screenshots/issue-9-article-implementation/${testInfo.project.name}-light-top.png`,
         });
     }
     await page
@@ -254,7 +254,7 @@ test("記事詳細の配置・配色・目次・タグからの往復", async ({
         .click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await page.screenshot({
-        path: `output/issue-9-article-implementation/${testInfo.project.name}-dark.png`,
+        path: `test-results/screenshots/issue-9-article-implementation/${testInfo.project.name}-dark.png`,
         fullPage: true,
     });
     if (
@@ -263,7 +263,7 @@ test("記事詳細の配置・配色・目次・タグからの往復", async ({
         )
     ) {
         await page.screenshot({
-            path: `output/issue-9-article-implementation/${testInfo.project.name}-dark-top.png`,
+            path: `test-results/screenshots/issue-9-article-implementation/${testInfo.project.name}-dark-top.png`,
         });
     }
     await page
