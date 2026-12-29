@@ -11,7 +11,6 @@ import {
 } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 
-// Keep fixtures out of the author's content and Astro cache.
 process.env.BLOG_BUILD_TARGET = "production";
 
 const root = resolve(import.meta.dirname, "..");
@@ -151,13 +150,11 @@ assert.equal(
     "/posts/astro/routing/",
 );
 
-// One build reports every invalid field on the same source file.
 await add(
     "invalid.mdx",
     'title: "  "\ndate: 123\nupdated: false\ntags: astro\ndescription: 123\ndraft: "false"\nminutes: 0\nimage: /other/example.png',
 );
-build([
-    "invalid.mdx",
+const invalidFieldsReportedByOneBuild = [
     "title",
     "date",
     "updated",
@@ -166,7 +163,8 @@ build([
     "draft",
     "minutes",
     "image",
-]);
+];
+build(["invalid.mdx", ...invalidFieldsReportedByOneBuild]);
 await add("invalid.mdx", "title: 123");
 build(["invalid.mdx", "title", "string"]);
 await add("invalid.mdx", "title: Invalid\ntags: [123]\nminutes: 1.5");

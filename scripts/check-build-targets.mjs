@@ -321,9 +321,7 @@ async function assertImageResponses(paths) {
                 ready =
                     (await fetch(base, { signal: AbortSignal.timeout(3000) }))
                         .status === 200;
-            } catch {
-                /* Wait for our own preview process. */
-            }
+            } catch {}
             if (!ready) await setTimeout(200);
         }
         assert(ready, "Production preview did not become ready");

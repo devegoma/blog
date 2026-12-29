@@ -66,9 +66,7 @@ const socialImage = new URL("/images/social-share.png", Astro.site);
                     const saved = localStorage.getItem("color-theme");
                     if (saved === "light" || saved === "dark")
                         preference = saved;
-                } catch {
-                    /* 保存不可でも OS 設定と画面内の操作を使用する。 */
-                }
+                } catch {}
                 const apply = () => {
                     const theme =
                         preference || (media.matches ? "dark" : "light");
@@ -103,9 +101,7 @@ const socialImage = new URL("/images/social-share.png", Astro.site);
                                 : "dark";
                         try {
                             localStorage.setItem("color-theme", preference);
-                        } catch {
-                            /* 操作自体は継続する。 */
-                        }
+                        } catch {}
                         apply();
                     });
                 });

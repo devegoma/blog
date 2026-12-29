@@ -11,8 +11,9 @@ test("通常ページの共有画像をHTTPで取得すると公開用PNGと一�
     const imageUrl = "https://blog.devegoma.com/images/social-share.png";
     const imagePaths = new Set<string>();
     let pages = 0;
-    // Parse the HTTP HTML without loading page resources or contacting production.
-    await page.route("**/*", (route) => route.abort());
+    const blockPageResourcesAndProduction = () =>
+        page.route("**/*", (route) => route.abort());
+    await blockPageResourcesAndProduction();
     for (const entry of await readdir(directory, {
         recursive: true,
         withFileTypes: true,
@@ -35,8 +36,8 @@ test("通常ページの共有画像をHTTPで取得すると公開用PNGと一�
                     nodes.map((node) => node.getAttribute("content")),
                 );
             expect(references, `${path}: ${selector}`).toEqual([imageUrl]);
-            // Map the advertised production URL onto the local preview server.
-            imagePaths.add(new URL(references[0]!).pathname);
+            const localPreviewPath = new URL(references[0]!).pathname;
+            imagePaths.add(localPreviewPath);
         }
         pages++;
     }

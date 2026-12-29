@@ -174,8 +174,11 @@ test("最下部まで読むと最後の目次が選択され、上へ戻ると�
         await expect(links.first()).toHaveAttribute("aria-current", "location");
         await expect(links.last()).not.toHaveAttribute("aria-current");
     }
-    // A page that fits entirely on screen should still start at the first item.
-    await page.setViewportSize({ ...page.viewportSize()!, height: 2000 });
+    const heightFittingWholePage = 2000;
+    await page.setViewportSize({
+        ...page.viewportSize()!,
+        height: heightFittingWholePage,
+    });
     await expect(page.locator(".article-toc .toc a").first()).toHaveAttribute(
         "aria-current",
         "location",

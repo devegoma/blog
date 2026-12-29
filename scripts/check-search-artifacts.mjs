@@ -159,9 +159,7 @@ try {
         try {
             ready = (await fetch(base, { signal: AbortSignal.timeout(3000) }))
                 .ok;
-        } catch {
-            /* Wait until our own artifact server accepts connections. */
-        }
+        } catch {}
         if (!ready) await setTimeout(100);
     }
     assert(ready, log);

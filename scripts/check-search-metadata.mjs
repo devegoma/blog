@@ -36,11 +36,12 @@ function build() {
 }
 build();
 
-// Read the real generated head with JavaScript disabled, as a crawler can.
 const browser = await chromium.launch();
 try {
-    const context = await browser.newContext({ javaScriptEnabled: false });
-    const page = await context.newPage();
+    const crawlerLikeContext = await browser.newContext({
+        javaScriptEnabled: false,
+    });
+    const page = await crawlerLikeContext.newPage();
     async function assertMetadata(html, expected) {
         await page.setContent(html, { waitUntil: "domcontentloaded" });
         assert.deepEqual(await page.locator("head title").allTextContents(), [
@@ -200,9 +201,7 @@ try {
                 ready = (
                     await fetch(base, { signal: AbortSignal.timeout(3000) })
                 ).ok;
-            } catch {
-                /* Wait until our own development server accepts connections. */
-            }
+            } catch {}
             if (!ready) await setTimeout(200);
         }
         assert(ready, log);

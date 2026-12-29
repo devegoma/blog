@@ -1,6 +1,14 @@
 import tseslint from "typescript-eslint";
 import astro from "eslint-plugin-astro";
 import prettier from "eslint-config-prettier";
+import {
+    commentsPlugin,
+    cssCommentParser,
+    jsonCommentParser,
+} from "./eslint-rules/no-explanatory-comments.mjs";
+
+const commentCheckedDirectories = "{src,scripts,tests,unit-tests,eslint-rules}";
+const commentCheckedJson = ["tsconfig.json", ".vscode/*.json"];
 
 function forbidImportsFrom(directories, message) {
     const regex = `^(?:(?:\\./)?(?:\\.\\./)+(?:src/)?|/src/)(?:${directories.join("|")})(?:/|$)`;
@@ -110,6 +118,36 @@ export default [
     ...tseslint.configs.recommended,
     ...astro.configs.recommended,
     prettier,
+    {
+        files: [`${commentCheckedDirectories}/**/*.css`],
+        languageOptions: { parser: cssCommentParser },
+    },
+    {
+        files: commentCheckedJson,
+        languageOptions: { parser: jsonCommentParser },
+    },
+    {
+        files: [
+            `${commentCheckedDirectories}/**`,
+            "*.{js,mjs,cjs,ts,mts,cts}",
+            ...commentCheckedJson,
+        ],
+        plugins: { comments: commentsPlugin },
+        rules: { "comments/no-explanatory": "error" },
+    },
+    {
+        files: ["scripts/check-latest-main.mjs"],
+        rules: {
+            "comments/no-explanatory": [
+                "error",
+                {
+                    allow: [
+                        "Remote errors can include credential-bearing URLs; only log the decision.",
+                    ],
+                },
+            ],
+        },
+    },
     {
         files: ["src/{data,utils,config}/**"],
         rules: forbidImportsFrom(

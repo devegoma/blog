@@ -18,8 +18,7 @@ const runner = fileURLToPath(
     new URL("./check-ci-deployment.mjs", import.meta.url),
 );
 
-// Model GitHub's one-running/one-pending queue; runtime exclusion is supplied by Actions.
-function deploymentQueue() {
+function simulateGithubDeploymentQueue() {
     const config = workflow.jobs.deploy.concurrency;
     assert.equal(config.group, "pages-blog-production");
     assert.equal(config["cancel-in-progress"], false);
@@ -87,7 +86,7 @@ for (const mode of [
         writeFileSync(publishLog, "");
         writeFileSync(hold, "hold");
         const entered = path.join(root, "entered");
-        const enqueue = deploymentQueue();
+        const enqueue = simulateGithubDeploymentQueue();
         const first = enqueue({ remote, target: a, hold, entered, publishLog });
         await waitForFile(entered);
         git(["-C", remote, "update-ref", "refs/heads/main", b]);

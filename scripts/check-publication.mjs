@@ -76,7 +76,7 @@ async function assertOmitted() {
         !exposed.some((post) => post.id === id),
         "Production includeDrafts opt-in exposed a draft",
     );
-    await assertPreviewStatus(404);
+    await assertHttpStatusOfServedBuild(404);
     await assert.rejects(readFile(join(output, "tags/draft-only/index.html")), {
         code: "ENOENT",
     });
@@ -249,7 +249,7 @@ try {
     await writeFile(source, content("Renamed title"));
     build();
     assert((await readFile(article, "utf8")).includes("Renamed title"));
-    await assertPreviewStatus(200);
+    await assertHttpStatusOfServedBuild(200);
     await writeFile(source, content("Renamed title", true));
     build();
     await assertOmitted();
@@ -268,7 +268,7 @@ try {
     );
     build();
     assert((await readFile(article, "utf8")).includes("Renamed title"));
-    await assertPreviewStatus(200);
+    await assertHttpStatusOfServedBuild(200);
     await assert.rejects(readFile(join(output, "tags/draft-only/index.html")), {
         code: "ENOENT",
     });
@@ -286,17 +286,13 @@ try {
     await rmdir(sourceFolder);
 }
 
-// Bind an available local port, then start only our own development process.
 await mkdir(sourceFolder);
 await writeFile(
     source,
     '---\ntitle: Nested draft\ndate: "2099-09-01"\ntags: [draft-only]\n---\n\nDRAFT_PREVIEW_ONLY_CONTENT\n',
     { flag: "wx" },
 );
-const listener = createServer();
-await new Promise((resolve) => listener.listen(0, "127.0.0.1", resolve));
-const port = listener.address().port;
-await new Promise((resolve) => listener.close(resolve));
+const port = await findAvailablePort();
 const server = spawn(
     process.execPath,
     [
@@ -361,12 +357,16 @@ console.log(
     "Publication checks passed: file-path URLs, nested and index paths, invalid names rejected, duplicate tags removed, stable URL, all artifact types inspected, draft and omitted states hidden, tagless republishing, production HTTP 200/404, deleted pages removed, dev preview available.",
 );
 
-// Serve the actual build directory; filesystem absence alone does not prove HTTP 404.
-async function assertPreviewStatus(status) {
+async function findAvailablePort() {
     const listener = createServer();
     await new Promise((done) => listener.listen(0, "127.0.0.1", done));
     const port = listener.address().port;
     await new Promise((done) => listener.close(done));
+    return port;
+}
+
+async function assertHttpStatusOfServedBuild(status) {
+    const port = await findAvailablePort();
     const server = spawn(
         process.execPath,
         [
@@ -393,9 +393,7 @@ async function assertPreviewStatus(status) {
                             signal: AbortSignal.timeout(3000),
                         })
                     ).status === 200;
-            } catch {
-                /* Wait for our own preview server. */
-            }
+            } catch {}
             if (!ready) await setTimeout(200);
         }
         assert(ready, "Production preview did not become ready");

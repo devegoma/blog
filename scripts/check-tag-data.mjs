@@ -39,9 +39,9 @@ async function add(path, content) {
 const content = (tags, draft) =>
     `---\ntitle: Tag data check\ndate: "2026-09-01"\ndraft: ${draft}\n${tags === undefined ? "" : `tags: ${JSON.stringify(tags)}\n`}---\n\nTag data check.\n`;
 try {
-    // Inspect the real collection, including drafts and defaults, after a build.
+    const collectionDumpRoute = `src/pages/${id}.json.ts`;
     await add(
-        `src/pages/${id}.json.ts`,
+        collectionDumpRoute,
         `import { getCollection } from "astro:content";
 export async function GET() {
     return new Response(JSON.stringify((await getCollection("posts")).map(({ id, data }) => ({ id, tags: data.tags }))));

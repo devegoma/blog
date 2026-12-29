@@ -89,6 +89,7 @@ pnpm exec playwright install chromium firefox   # Linux では --with-deps を�
 ## blog 固有のコーディング規約
 
 - 整形は Prettier に任せます（4スペース、LF、末尾改行）。
+- 説明のコメントは `pnpm lint` が拒否します（`comments/no-explanatory`、実装は `eslint-rules/no-explanatory-comments.mjs`）。説明文の無い JSDoc の型注釈（`@param`・`@returns`・`@type`）、ツールへの指示、ライセンス表記は書けます。
 - 依存関係を追加するときはバージョンを固定し（`save-exact`）、`pnpm-lock.yaml` を更新します。
 - 仕様を変えるときは、対応する `docs/specs/` の記述と矛盾しないか確認します。
 
