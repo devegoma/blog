@@ -255,9 +255,7 @@ async function checkNavigation(browser) {
                 ready = (
                     await fetch(base, { signal: AbortSignal.timeout(3000) })
                 ).ok;
-            } catch {
-                /* Wait for our own fixture preview server. */
-            }
+            } catch {}
             if (!ready) await setTimeout(100);
         }
         assert(ready, log);

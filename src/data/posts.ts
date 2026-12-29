@@ -2,15 +2,14 @@ import { getCollection } from "astro:content";
 import { comparePosts } from "../utils/post-order.mjs";
 import { generateSummary } from "../utils/post-summary.mjs";
 
-// Public by default in every environment. Only detail previews opt in to drafts.
 export async function getPosts({ includeDrafts = false } = {}) {
+    const previewsDrafts =
+        import.meta.env.DEV &&
+        includeDrafts &&
+        String(import.meta.env.SHOW_DRAFTS ?? "true") === "true";
     const entries = await getCollection(
         "posts",
-        ({ data }) =>
-            data.draft === false ||
-            (import.meta.env.DEV &&
-                includeDrafts &&
-                String(import.meta.env.SHOW_DRAFTS ?? "true") === "true"),
+        ({ data }) => data.draft === false || previewsDrafts,
     );
     return entries
         .map((entry) => {

@@ -12,7 +12,7 @@ process.env.BLOG_BUILD_TARGET = "verification";
 const root = resolve(import.meta.dirname, "..");
 const id = `draft-check-${process.pid}`;
 const directory = join(root, "tests/fixtures/content/posts", id);
-const envFile = join(root, `.env.${id}`);
+const isolatedModeEnvFile = join(root, `.env.${id}`);
 const childEnv = { ...process.env };
 delete childEnv.SHOW_DRAFTS;
 let envCreated = false;
@@ -38,11 +38,10 @@ try {
             `---\ntitle: ${id}-${name}\n${fields}---\n\n## Preview heading\n\n${id} preview body\n`,
             { flag: "wx" },
         );
-    // Use an isolated mode file to test real .env loading without touching local settings.
-    await writeFile(envFile, "", { flag: "wx" });
+    await writeFile(isolatedModeEnvFile, "", { flag: "wx" });
     envCreated = true;
     for (const setting of ["false", "", "invalid", "true"]) {
-        await writeFile(envFile, `SHOW_DRAFTS=${setting}\n`);
+        await writeFile(isolatedModeEnvFile, `SHOW_DRAFTS=${setting}\n`);
         await startServer();
         const response = await fetch(`${base}/posts/${id}/minimal/`);
         assert.equal(
@@ -148,7 +147,7 @@ try {
     );
 } finally {
     await stopServer();
-    if (envCreated) await unlink(envFile);
+    if (envCreated) await unlink(isolatedModeEnvFile);
     for (const [name] of fixtures)
         await unlink(join(directory, `${name}.mdx`)).catch((error) => {
             if (error.code !== "ENOENT") throw error;
@@ -180,9 +179,7 @@ async function startServer() {
                     .status === 200
             )
                 return;
-        } catch {
-            /* The server is still starting. */
-        }
+        } catch {}
         await setTimeout(200);
     }
     assert.fail("Draft development server did not become ready");

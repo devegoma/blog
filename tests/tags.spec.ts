@@ -70,17 +70,16 @@ test("タグはモバイル3件・PC10件を超えるとキーボードで開閉
     viewport,
 }) => {
     let count = 3;
-    // Supply extra choices without adding sample tags to the published content.
     await page.route("**/tags/", async (route) => {
         const response = await route.fetch();
-        const extra = Array.from(
+        const injectedTagOptions = Array.from(
             { length: count - 3 },
             (_, index) =>
                 `<a class="tag-option" href="/tags/test-${index}/"><span class="tag-name">追加タグ ${index + 1}</span><span class="tag-count">1件</span></a>`,
         ).join("");
         const body = (await response.text()).replace(
             /(<nav id="tag-options"[^>]*>)([\s\S]*?)(<\/nav>)/,
-            `$1$2${extra}$3`,
+            `$1$2${injectedTagOptions}$3`,
         );
         await route.fulfill({ response, body });
     });

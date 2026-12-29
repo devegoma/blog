@@ -194,14 +194,15 @@ const dateLabel = (date: string) => date.replaceAll("-", ".");
     ];
     let scheduled = false;
     let anchorSelection: { heading: HTMLElement; scrollY: number } | undefined;
-    const update = () => {
-        // Keep a clicked heading selected even when its anchor scroll is clamped.
+    const releaseClickedHeadingOnceScrolledAway = () => {
         if (
             anchorSelection &&
             Math.abs(window.scrollY - anchorSelection.scrollY) > 1
         )
             anchorSelection = undefined;
-        // A short final section may never reach the normal heading threshold.
+    };
+    const update = () => {
+        releaseClickedHeadingOnceScrolledAway();
         const atBottom =
             window.scrollY > 0 &&
             window.scrollY + window.innerHeight >=
@@ -217,25 +218,27 @@ const dateLabel = (date: string) => date.replaceAll("-", ".");
             ),
         );
         const lastOffset = offsets.at(-1) ?? 0;
-        // Fit otherwise unreachable trailing headings into the remaining scroll range.
-        const tailStart =
+        const lastReachableOffset =
             offsets.findLast((offset) => offset < scrollLimit) ?? 0;
-        const tailScale =
-            lastOffset > scrollLimit && scrollLimit > tailStart
-                ? (scrollLimit - tailStart) / (lastOffset - tailStart)
+        const unreachableTailScale =
+            lastOffset > scrollLimit && scrollLimit > lastReachableOffset
+                ? (scrollLimit - lastReachableOffset) /
+                  (lastOffset - lastReachableOffset)
                 : 1;
+        const fitIntoScrollRange = (offset: number) =>
+            offset > lastReachableOffset
+                ? lastReachableOffset +
+                  (offset - lastReachableOffset) * unreachableTailScale
+                : offset;
         const current =
             anchorSelection?.heading ??
             (atBottom
                 ? headings.at(-1)
-                : (headings.findLast((_, index) => {
-                      const offset = offsets[index];
-                      const trigger =
-                          offset > tailStart
-                              ? tailStart + (offset - tailStart) * tailScale
-                              : offset;
-                      return trigger <= window.scrollY + 1;
-                  }) ?? headings[0]));
+                : (headings.findLast(
+                      (_, index) =>
+                          fitIntoScrollRange(offsets[index]) <=
+                          window.scrollY + 1,
+                  ) ?? headings[0]));
         for (const link of links) {
             if (
                 current &&
@@ -259,6 +262,8 @@ const dateLabel = (date: string) => date.replaceAll("-", ".");
             : undefined;
         update();
     };
+    const jumpWithoutWaitingForFirefoxHashScroll = (heading: HTMLElement) =>
+        heading.scrollIntoView({ behavior: "instant", block: "start" });
     for (const link of links) {
         link.addEventListener("click", (event) => {
             if (
@@ -276,9 +281,7 @@ const dateLabel = (date: string) => date.replaceAll("-", ".");
             );
             if (!heading) return;
             event.preventDefault();
-            // Native same-hash scrolling can finish after a frame in Firefox.
-            // Complete the jump before recording the position used by scroll tracking.
-            heading.scrollIntoView({ behavior: "instant", block: "start" });
+            jumpWithoutWaitingForFirefoxHashScroll(heading);
             if (window.location.hash !== link.hash)
                 window.history.pushState(null, "", link.hash);
             heading.tabIndex = -1;

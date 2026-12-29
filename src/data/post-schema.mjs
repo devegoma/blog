@@ -2,10 +2,10 @@ import { z } from "astro/zod";
 
 /**
  * @param {Record<string, unknown>} tagDefinitions
- * @param {Date} [now] Fixed test clock; omitted time is read on each validation.
+ * @param {Date} [fixedNow]
  * @param {import("astro/zod").z.ZodType<string | import("astro").ImageMetadata>} [imageSchema]
  */
-export function createPostSchema(tagDefinitions, now, imageSchema) {
+export function createPostSchema(tagDefinitions, fixedNow, imageSchema) {
     return z
         .object({
             title: z.string().trim().min(1),
@@ -35,7 +35,7 @@ export function createPostSchema(tagDefinitions, now, imageSchema) {
                 year: "numeric",
                 month: "2-digit",
                 day: "2-digit",
-            }).format(now ?? new Date());
+            }).format(fixedNow ?? new Date());
             if (!data.date)
                 ctx.addIssue({
                     code: "custom",

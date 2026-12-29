@@ -139,8 +139,7 @@ test("default clock refreshes on every validation across Tokyo midnight", (t) =>
 });
 
 test("Tokyo midnight changes the allowed day independently of OS timezone", () => {
-    // Each child process imports and runs the actual schema under its own TZ.
-    const code = `
+    const schemaCheckInChildProcess = `
         import { createPostSchema } from './src/data/post-schema.mjs';
         const input = { title: 'Boundary', date: '2026-11-01', updated: '2026-11-01', draft: false };
         console.log(JSON.stringify([
@@ -162,7 +161,7 @@ test("Tokyo midnight changes the allowed day independently of OS timezone", () =
     ]) {
         const result = spawnSync(
             process.execPath,
-            ["--input-type=module", "-e", code],
+            ["--input-type=module", "-e", schemaCheckInChildProcess],
             {
                 cwd: new URL("..", import.meta.url),
                 env: { ...process.env, TZ },

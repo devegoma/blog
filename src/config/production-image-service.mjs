@@ -1,7 +1,6 @@
 import sharp from "astro/assets/services/sharp";
 import { relative } from "node:path";
 
-// shortcut: relies on Astro 7's fsPath; revalidate when upgrading Astro.
 export default {
     ...sharp,
     getHTMLAttributes(options, config, logger) {

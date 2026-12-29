@@ -1,4 +1,3 @@
-// Rename labels here without changing article references or tag URLs.
 const definitions: [string, string][] = [
     ["typescript", "TypeScript"],
     ["astro", "Astro"],

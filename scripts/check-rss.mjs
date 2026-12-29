@@ -14,7 +14,6 @@ import { createServer } from "node:net";
 import { setTimeout } from "node:timers/promises";
 import sax from "sax";
 
-// Build isolated articles without changing the author's content or cache.
 process.env.BLOG_BUILD_TARGET = "production";
 
 const root = resolve(import.meta.dirname, "..");
@@ -111,9 +110,7 @@ async function assertHttpFeed(command, expected) {
                     signal: AbortSignal.timeout(3000),
                 });
                 if (response.ok) break;
-            } catch {
-                /* Wait until our own server accepts connections. */
-            }
+            } catch {}
             await setTimeout(200);
         }
         assert.equal(response?.status, 200, log);
