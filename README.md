@@ -27,7 +27,7 @@ Windows版Codexから実行する場合は、ブラウザ導入前に下記「Wi
 | -------------------------------------- | ----------------------------------------------------------------------- |
 | `pnpm dev`                             | 正式記事と下書きの執筆用サーバー                                        |
 | `pnpm dev:verification`                | サンプル確認用サーバー                                                  |
-| `pnpm lint`                            | 推奨ルールで検査。警告も失敗扱い                                        |
+| `pnpm lint`                            | 推奨ルールと `@emnapi/runtime` の版を検査。警告も失敗扱い               |
 | `pnpm format`                          | Prettier で整形                                                         |
 | `pnpm format:check`                    | 整形を検査                                                              |
 | `pnpm check`                           | Astro / TypeScript の型チェック                                         |
