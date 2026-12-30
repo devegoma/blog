@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
-import { once } from "node:events";
+import { spawnSync } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { createServer } from "node:net";
-import { setTimeout } from "node:timers/promises";
 import { chromium } from "@playwright/test";
+import { startAstroServer } from "./astro-server.mjs";
 
 process.env.BLOG_BUILD_TARGET = "production";
 
@@ -172,46 +170,12 @@ try {
             { code: "ENOENT" },
         );
 
-    const listener = createServer();
-    await new Promise((done) => listener.listen(0, "127.0.0.1", done));
-    const port = listener.address().port;
-    await new Promise((done) => listener.close(done));
-    const base = `http://127.0.0.1:${port}`;
-    const server = spawn(
-        process.execPath,
-        [
-            join(root, "node_modules/astro/bin/astro.mjs"),
-            "dev",
-            "--host",
-            "127.0.0.1",
-            "--port",
-            String(port),
-        ],
-        {
-            cwd: fixture,
-            env: { ...process.env, SHOW_DRAFTS: "true" },
-        },
-    );
-    let log = "";
-    server.stdout.on("data", (chunk) => {
-        log += chunk;
-    });
-    server.stderr.on("data", (chunk) => {
-        log += chunk;
+    const { base, stop } = await startAstroServer({
+        command: "dev",
+        cwd: fixture,
+        env: { ...process.env, SHOW_DRAFTS: "true" },
     });
     try {
-        const deadline = Date.now() + 30000;
-        let ready = false;
-        while (Date.now() < deadline && !ready) {
-            assert.equal(server.exitCode, null, log);
-            try {
-                ready = (
-                    await fetch(base, { signal: AbortSignal.timeout(3000) })
-                ).ok;
-            } catch {}
-            if (!ready) await setTimeout(200);
-        }
-        assert(ready, log);
         for (const draft of ["true", "undefined"]) {
             const response = await fetch(`${base}/posts/draft-${draft}/`);
             assert.equal(response.status, 200);
@@ -246,11 +210,7 @@ try {
             "https://blog.devegoma.com/about/",
         );
     } finally {
-        if (server.exitCode === null) {
-            const exited = once(server, "exit");
-            server.kill();
-            await exited;
-        }
+        await stop();
     }
 } finally {
     await browser.close();

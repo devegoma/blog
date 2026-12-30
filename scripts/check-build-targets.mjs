@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { once } from "node:events";
 import {
     cp,
     mkdir,
@@ -11,10 +10,9 @@ import {
     unlink,
     writeFile,
 } from "node:fs/promises";
-import { createServer } from "node:net";
 import { dirname, join, relative, resolve } from "node:path";
-import { setTimeout } from "node:timers/promises";
 import { getBuildTarget } from "../src/config/build-target.mjs";
+import { startAstroServer } from "./astro-server.mjs";
 
 const originalTarget = process.env.BLOG_BUILD_TARGET;
 try {
@@ -291,40 +289,12 @@ function imageSource(markup, attribute) {
 }
 
 async function assertImageResponses(paths) {
-    const listener = createServer();
-    await new Promise((done) => listener.listen(0, "127.0.0.1", done));
-    const port = listener.address().port;
-    await new Promise((done) => listener.close(done));
-    const base = `http://127.0.0.1:${port}`;
-    const server = spawn(
-        process.execPath,
-        [
-            cli,
-            "preview",
-            "--host",
-            "127.0.0.1",
-            "--port",
-            String(port),
-            "--ignore-lock",
-        ],
-        {
-            cwd: fixture,
-            env: { ...process.env, BLOG_BUILD_TARGET: "production" },
-            stdio: "ignore",
-        },
-    );
+    const { base, stop } = await startAstroServer({
+        command: "preview",
+        cwd: fixture,
+        env: { ...process.env, BLOG_BUILD_TARGET: "production" },
+    });
     try {
-        let ready = false;
-        const deadline = Date.now() + 30000;
-        while (Date.now() < deadline && !ready) {
-            try {
-                ready =
-                    (await fetch(base, { signal: AbortSignal.timeout(3000) }))
-                        .status === 200;
-            } catch {}
-            if (!ready) await setTimeout(200);
-        }
-        assert(ready, "Production preview did not become ready");
         for (const path of paths) {
             const response = await fetch(base + path);
             assert.equal(response.status, 200, path);
@@ -334,10 +304,6 @@ async function assertImageResponses(paths) {
             );
         }
     } finally {
-        if (server.exitCode === null) {
-            const exited = once(server, "exit");
-            server.kill();
-            await exited;
-        }
+        await stop();
     }
 }

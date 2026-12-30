@@ -21,7 +21,8 @@ export default defineConfig({
         })),
     ),
     webServer: {
-        command: "pnpm preview:verification --host 127.0.0.1 --port 4321",
+        command:
+            "pnpm preview:verification --host 127.0.0.1 --port 4321 --ignore-lock",
         url: "http://127.0.0.1:4321",
         reuseExistingServer: false,
     },
