@@ -18,7 +18,7 @@ AI開発チームの役割・手順、フック、共通のコーディング規
 - Astro 7（静的出力）+ MDX + Tailwind CSS 4
 - パッケージ管理は pnpm 12.16.1、Node.js は 24.22.1（`.nvmrc`）。`engine-strict` のためバージョン違いはインストール失敗になります
 - Lint: ESLint（警告も失敗扱い）／整形: Prettier（インデント4スペース・LF）／型: `astro check`
-- テスト: `node --test` の単体テスト（`unit-tests/`）、Nodeスクリプトの検査（`scripts/check-*.mjs`）、Playwright（`tests/`、Chromium・Firefox × 1280/1920/390px）
+- テスト: `node --test` の単体テスト（`unit-tests/`、一部は fast-check によるプロパティベーステスト）、Nodeスクリプトの検査（`scripts/check-*.mjs`）、Playwright（`tests/`、Chromium・Firefox × 1280/1920/390px）
 - ホスティング: Cloudflare Pages（プロジェクト `blog`）。`main` への push で CI が検査済み成果物を公開します
 
 ## セットアップとコマンド
@@ -46,6 +46,19 @@ pnpm exec playwright install chromium firefox   # Linux では --with-deps を�
 - 画面テストは確認用のスクリーンショットを `test-results/screenshots/`（Git管理外）に保存します。`output/` は過去の実装記録なので、テストから書き込まないでください（`unit-tests/screenshot-paths.test.mjs` が検査します）。
 - 対象を絞ったテストは、単体なら `node --test unit-tests/<file>.test.mjs`、画面なら `pnpm build:verification` のあとに `pnpm exec playwright test tests/<file>.spec.ts` で実行します。
 - 開発中の素早い確認は `pnpm lint && pnpm format:check && pnpm check && pnpm test:unit`、仕上げは必ず `pnpm verify` です。
+
+### プロパティベーステスト
+
+記事の並び順・概要・日付の性質を、fast-check が作るランダムな入力で確かめます。対象は `unit-tests/*-properties.test.mjs` で、`pnpm test:unit` に含まれます。
+
+- シードは実行のたびに変わります。失敗すると、`seed`、`path`、縮小した入力（`Counterexample`）が表示されます。
+- 失敗を再現するには、表示された値を指定します。`FC_PATH` はテストごとに違うので、失敗したテストだけに絞ります。
+
+    ```bash
+    FC_SEED=<seed> FC_PATH=<path> node --test --test-name-pattern="<テスト名>" unit-tests/<file>
+    ```
+
+- 性質を足すときは `unit-tests/helpers/property.mjs` の `assertProperty` を使い、戻り値を必ず `return` か `await` します。忘れると、失敗がそのテストの結果になりません。
 
 ## 画面の検証と証拠
 
