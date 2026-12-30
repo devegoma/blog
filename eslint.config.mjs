@@ -1,6 +1,7 @@
 import tseslint from "typescript-eslint";
 import astro from "eslint-plugin-astro";
 import prettier from "eslint-config-prettier";
+import { importBoundary } from "./eslint-rules/import-boundary.mjs";
 import {
     commentsPlugin,
     cssCommentParser,
@@ -11,17 +12,7 @@ const commentCheckedDirectories = "{src,scripts,tests,unit-tests,eslint-rules}";
 const commentCheckedJson = ["tsconfig.json", ".vscode/*.json"];
 
 function forbidImportsFrom(directories, message) {
-    const regex = `^(?:(?:\\./)?(?:\\.\\./)+(?:src/)?|/src/)(?:${directories.join("|")})(?:/|$)`;
-    const matcher = String(new RegExp(regex));
-    const selector = [
-        `:matches(ImportExpression, TSImportType)[source.value=${matcher}]`,
-        `ImportExpression > TemplateLiteral.source[expressions.length=0] > TemplateElement[value.cooked=${matcher}]`,
-    ].join(", ");
-
-    return {
-        "no-restricted-imports": ["error", { patterns: [{ regex, message }] }],
-        "no-restricted-syntax": ["error", { selector, message }],
-    };
+    return { "blog/import-boundary": ["error", { directories, message }] };
 }
 
 function forbidSyntax(selectors, message) {
@@ -66,6 +57,7 @@ const astroInternalSource = String(
 
 const blogPlugin = {
     rules: {
+        "import-boundary": importBoundary,
         "client-script": forbidSyntax(
             ["JSXElement[openingElement.name.name='script']"],
             `<script> は決めたファイル（${clientScriptFiles.join("・")}）以外に書けません。表示の切り替えは CSS と HTML（details 要素や :checked など）で行ってください。`,
@@ -151,14 +143,14 @@ export default [
     {
         files: ["src/{data,utils,config}/**"],
         rules: forbidImportsFrom(
-            ["pages", "components", "layouts", "styles"],
+            ["src/pages", "src/components", "src/layouts", "src/styles"],
             "データ層から UI 側（src/pages・src/components・src/layouts・src/styles）を import できません。共有する処理や型は src/data・src/utils・src/config に置き、UI 側から import してください。",
         ),
     },
     {
         files: ["src/{components,layouts}/**"],
         rules: forbidImportsFrom(
-            ["pages"],
+            ["src/pages"],
             "共有 UI から src/pages を import できません。共有する UI は src/components・src/layouts に、データや処理は src/data・src/utils に移し、src/pages から import してください。",
         ),
     },
