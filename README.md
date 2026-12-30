@@ -36,6 +36,7 @@ Windows版Codexから実行する場合は、ブラウザ導入前に下記「Wi
 | `pnpm build:verification`              | サンプルだけを `dist-verification/` に生成                              |
 | `pnpm preview:verification`            | 検証用の `dist-verification/` を確認                                    |
 | `pnpm test`                            | 本番と検証の自動検査、Chromium・Firefox × 3サイズの画面テストを直列実行 |
+| `pnpm verify:ui`                       | 検証用ビルドの主要画面を撮影・確認し、`verify-ui-results/` に出力       |
 | `pnpm test:ui`                         | Playwright UI（先に `pnpm build:verification` を実行）                  |
 | `pnpm test:production-artifacts`       | 生成済み本番成果物の混入・欠落・不整合を読み取り専用で検査              |
 | `pnpm test:production-artifacts:cases` | 隔離した実ビルドと改変成果物で本番検査を独立検証                        |
