@@ -1,11 +1,8 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { once } from "node:events";
 import { mkdir, writeFile, unlink, rmdir } from "node:fs/promises";
-import { createServer } from "node:net";
 import { join, resolve } from "node:path";
-import { setTimeout } from "node:timers/promises";
 import { chromium, firefox, expect } from "@playwright/test";
+import { startAstroServer } from "./astro-server.mjs";
 
 process.env.BLOG_BUILD_TARGET = "verification";
 
@@ -24,11 +21,6 @@ const fixtures = [
         'draft: true\ndate: "2099-09-01"\nupdated: "2000-01-01"\ntags: [draft-only]\n',
     ],
 ];
-const listener = createServer();
-await new Promise((done) => listener.listen(0, "127.0.0.1", done));
-const port = listener.address().port;
-await new Promise((done) => listener.close(done));
-const base = `http://127.0.0.1:${port}`;
 await mkdir(directory);
 let server;
 try {
@@ -40,16 +32,23 @@ try {
         );
     await writeFile(isolatedModeEnvFile, "", { flag: "wx" });
     envCreated = true;
+    let base;
     for (const setting of ["false", "", "invalid", "true"]) {
         await writeFile(isolatedModeEnvFile, `SHOW_DRAFTS=${setting}\n`);
-        await startServer();
+        server = await startAstroServer({
+            command: "dev",
+            cwd: root,
+            args: ["--mode", id],
+            env: childEnv,
+        });
+        base = server.base;
         const response = await fetch(`${base}/posts/${id}/minimal/`);
         assert.equal(
             response.status,
             setting === "true" ? 200 : 404,
             `SHOW_DRAFTS=${setting}`,
         );
-        if (setting !== "true") await stopServer();
+        if (setting !== "true") await server.stop();
     }
     for (const [name] of fixtures) {
         const response = await fetch(`${base}/posts/${id}/${name}/`);
@@ -146,49 +145,11 @@ try {
         "Draft previews passed: .env false/empty/invalid/true, nested paths, ordinary index, title-only and future dates, public-only lists, both browsers × 3 widths × 2 themes, plus navigation without JavaScript.",
     );
 } finally {
-    await stopServer();
+    await server?.stop();
     if (envCreated) await unlink(isolatedModeEnvFile);
     for (const [name] of fixtures)
         await unlink(join(directory, `${name}.mdx`)).catch((error) => {
             if (error.code !== "ENOENT") throw error;
         });
     await rmdir(directory);
-}
-
-async function startServer() {
-    server = spawn(
-        process.execPath,
-        [
-            join(root, "node_modules/astro/bin/astro.mjs"),
-            "dev",
-            "--ignore-lock",
-            "--host",
-            "127.0.0.1",
-            "--port",
-            String(port),
-            "--mode",
-            id,
-        ],
-        { cwd: root, stdio: "ignore", env: childEnv },
-    );
-    const deadline = Date.now() + 30000;
-    while (Date.now() < deadline) {
-        try {
-            if (
-                (await fetch(base + "/", { signal: AbortSignal.timeout(3000) }))
-                    .status === 200
-            )
-                return;
-        } catch {}
-        await setTimeout(200);
-    }
-    assert.fail("Draft development server did not become ready");
-}
-
-async function stopServer() {
-    if (server && server.exitCode === null) {
-        const exited = once(server, "exit");
-        server.kill();
-        await exited;
-    }
 }

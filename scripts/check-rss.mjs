@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
-import { once } from "node:events";
+import { spawnSync } from "node:child_process";
 import {
     cp,
     mkdir,
@@ -10,9 +9,8 @@ import {
     writeFile,
 } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { createServer } from "node:net";
-import { setTimeout } from "node:timers/promises";
 import sax from "sax";
+import { startAstroServer } from "./astro-server.mjs";
 
 process.env.BLOG_BUILD_TARGET = "production";
 
@@ -76,44 +74,15 @@ async function build() {
 }
 
 async function assertHttpFeed(command, expected) {
-    const listener = createServer();
-    await new Promise((done) => listener.listen(0, "127.0.0.1", done));
-    const port = listener.address().port;
-    await new Promise((done) => listener.close(done));
-    const base = `http://127.0.0.1:${port}`;
-    const server = spawn(
-        process.execPath,
-        [
-            join(root, "node_modules/astro/bin/astro.mjs"),
-            command,
-            "--host",
-            "127.0.0.1",
-            "--port",
-            String(port),
-        ],
-        { cwd: fixture, env: { ...process.env, SHOW_DRAFTS: "true" } },
-    );
-    let log = "";
-    server.stdout.on("data", (chunk) => {
-        log += chunk;
-    });
-    server.stderr.on("data", (chunk) => {
-        log += chunk;
+    const { base, stop } = await startAstroServer({
+        command,
+        cwd: fixture,
+        env: { ...process.env, SHOW_DRAFTS: "true" },
+        readyPath: "/rss.xml",
     });
     try {
-        const deadline = Date.now() + 30000;
-        let response;
-        while (Date.now() < deadline) {
-            assert.equal(server.exitCode, null, log);
-            try {
-                response = await fetch(`${base}/rss.xml`, {
-                    signal: AbortSignal.timeout(3000),
-                });
-                if (response.ok) break;
-            } catch {}
-            await setTimeout(200);
-        }
-        assert.equal(response?.status, 200, log);
+        const response = await fetch(`${base}/rss.xml`);
+        assert.equal(response.status, 200);
         assert.match(
             response.headers.get("content-type"),
             /(?:application|text)\/(?:rss\+)?xml/,
@@ -138,11 +107,7 @@ async function assertHttpFeed(command, expected) {
             assert((await draft.text()).includes("DRAFT_RSS_BODY"));
         }
     } finally {
-        if (server.exitCode === null) {
-            const exited = once(server, "exit");
-            server.kill();
-            await exited;
-        }
+        await stop();
     }
 }
 

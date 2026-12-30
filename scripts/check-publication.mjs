@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync, spawn } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import {
     mkdtemp,
     mkdir,
@@ -9,10 +9,8 @@ import {
     readdir,
     rmdir,
 } from "node:fs/promises";
-import { once } from "node:events";
-import { createServer } from "node:net";
 import { resolve, join, dirname } from "node:path";
-import { setTimeout } from "node:timers/promises";
+import { startAstroServer } from "./astro-server.mjs";
 
 process.env.BLOG_BUILD_TARGET = "verification";
 
@@ -292,39 +290,18 @@ await writeFile(
     '---\ntitle: Nested draft\ndate: "2099-09-01"\ntags: [draft-only]\n---\n\nDRAFT_PREVIEW_ONLY_CONTENT\n',
     { flag: "wx" },
 );
-const port = await findAvailablePort();
-const server = spawn(
-    process.execPath,
-    [
-        cli,
-        "dev",
-        "--host",
-        "127.0.0.1",
-        "--port",
-        String(port),
-        "--ignore-lock",
-    ],
-    {
-        cwd: root,
-        stdio: "ignore",
-        env: { ...process.env, SHOW_DRAFTS: "true" },
-    },
-);
+let server;
 try {
-    const deadline = Date.now() + 30000;
-    let response;
-    while (Date.now() < deadline) {
-        try {
-            response = await fetch(`http://127.0.0.1:${port}/posts/${id}/`, {
-                signal: AbortSignal.timeout(3000),
-            });
-            break;
-        } catch {
-            await setTimeout(200);
-        }
-    }
+    server = await startAstroServer({
+        command: "dev",
+        cwd: root,
+        env: { ...process.env, SHOW_DRAFTS: "true" },
+        readyPath: "/robots.txt",
+    });
+    const { base } = server;
+    const response = await fetch(`${base}/posts/${id}/`);
     assert.equal(
-        response?.status,
+        response.status,
         200,
         "Development draft preview did not start",
     );
@@ -332,24 +309,18 @@ try {
     assert(html.includes("DRAFT_PREVIEW_ONLY_CONTENT"));
     assert(html.includes("開発プレビュー限定"));
     for (const path of ["/", "/tags/", "/posts/sample/"]) {
-        const response = await fetch(`http://127.0.0.1:${port}${path}`);
+        const response = await fetch(base + path);
         assert.equal(response.status, 200, path);
         const page = await response.text();
         assert(!page.includes("Nested draft"), path);
         assert(!page.includes(`href="/posts/${id}/"`), path);
     }
-    const draftArchive = await fetch(
-        `http://127.0.0.1:${port}/archives/2099-09/`,
-    );
+    const draftArchive = await fetch(`${base}/archives/2099-09/`);
     assert.equal(draftArchive.status, 404);
-    const draftTag = await fetch(`http://127.0.0.1:${port}/tags/draft-only/`);
+    const draftTag = await fetch(`${base}/tags/draft-only/`);
     assert.equal(draftTag.status, 404);
 } finally {
-    if (server.exitCode === null) {
-        const exited = once(server, "exit");
-        server.kill();
-        await exited;
-    }
+    await server?.stop();
     await unlink(source);
     await rmdir(sourceFolder);
 }
@@ -357,55 +328,15 @@ console.log(
     "Publication checks passed: file-path URLs, nested and index paths, invalid names rejected, duplicate tags removed, stable URL, all artifact types inspected, draft and omitted states hidden, tagless republishing, production HTTP 200/404, deleted pages removed, dev preview available.",
 );
 
-async function findAvailablePort() {
-    const listener = createServer();
-    await new Promise((done) => listener.listen(0, "127.0.0.1", done));
-    const port = listener.address().port;
-    await new Promise((done) => listener.close(done));
-    return port;
-}
-
 async function assertHttpStatusOfServedBuild(status) {
-    const port = await findAvailablePort();
-    const server = spawn(
-        process.execPath,
-        [
-            cli,
-            "preview",
-            "--ignore-lock",
-            "--outDir",
-            output,
-            "--host",
-            "127.0.0.1",
-            "--port",
-            String(port),
-        ],
-        { cwd: root, stdio: "ignore" },
-    );
+    const { base, stop } = await startAstroServer({
+        command: "preview",
+        cwd: root,
+        args: ["--outDir", output],
+    });
     try {
-        const deadline = Date.now() + 30000;
-        let ready = false;
-        while (Date.now() < deadline && !ready) {
-            try {
-                ready =
-                    (
-                        await fetch(`http://127.0.0.1:${port}/`, {
-                            signal: AbortSignal.timeout(3000),
-                        })
-                    ).status === 200;
-            } catch {}
-            if (!ready) await setTimeout(200);
-        }
-        assert(ready, "Production preview did not become ready");
-        assert.equal(
-            (await fetch(`http://127.0.0.1:${port}/posts/${id}/`)).status,
-            status,
-        );
+        assert.equal((await fetch(`${base}/posts/${id}/`)).status, status);
     } finally {
-        if (server.exitCode === null) {
-            const exited = once(server, "exit");
-            server.kill();
-            await exited;
-        }
+        await stop();
     }
 }
