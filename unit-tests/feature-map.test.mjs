@@ -198,7 +198,52 @@ for (const operation of [
         );
         assert(row, `${operation} の行がありません`);
         assert.match(row["確かめるテスト"], /`tests\/[^`]+\.spec\.ts`/);
+        assert(row["関係するファイル"], "関係するファイルが空です");
         assert(row["撮る画面"], "撮る画面が空です");
         assert(row["操作後の状態"], "操作後の状態が空です");
     });
 }
+
+test("先頭に / を付けたリポジトリ内パスの誤記は、URL とみなさず失敗する", (t) => {
+    const result = runSection(
+        t,
+        "- `/src/styles/missing.css`、`/src/styles/home.css`、`src/pages/index.astro`",
+    );
+    assertRejected(result, [
+        ["/src/styles/missing.css", 3],
+        ["/src/styles/home.css", 3],
+    ]);
+});
+
+test("先頭が / の URL は、リポジトリ直下のディレクトリ名で始まらなければ検査しない", (t) => {
+    const result = runSection(
+        t,
+        "- `/page/<n>/`、`/about/`、`src/styles/home.css`",
+    );
+    assertAccepted(result, 1);
+});
+
+test("読者の操作の「関係するファイル」の列が空なら、行番号と操作名を示して失敗する", (t) => {
+    const result = runSection(
+        t,
+        "`src/pages/index.astro`",
+        "",
+        "### 読者の操作",
+        "",
+        "| 操作 | 関係するファイル | 確かめるテスト |",
+        "| --- | --- | --- |",
+        "| 配色切替 | `src/styles/home.css` | `tests/home.spec.ts` |",
+        "| コードのコピー |  | `tests/article.spec.ts` |",
+    );
+    assert.equal(result.status, 1, result.stderr + result.stdout);
+    assert.match(result.stderr, /関係するファイル/);
+    assert(
+        result.stderr
+            .split("\n")
+            .some(
+                (text) =>
+                    text.includes("コードのコピー") && hasNumber(text, 10),
+            ),
+        result.stderr,
+    );
+});
