@@ -31,6 +31,7 @@ pnpm exec playwright install chromium firefox   # Linux では --with-deps を�
 | コマンド                                                | 内容                                                                                    |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | `pnpm verify`                                           | **完了判定用の一括チェック**。Lint → 整形チェック → 型チェック → `pnpm test` を順に実行 |
+| `pnpm verify:ui`                                        | 検証用ビルドから主要画面の撮影と確認までを行い、`verify-ui-results/` に出力             |
 | `pnpm lint`                                             | ESLint（`--max-warnings 0`）と `@emnapi/runtime` のプレリリース版の検出                 |
 | `pnpm format` / `pnpm format:check`                     | Prettier で整形 / 整形を検査                                                            |
 | `pnpm check`                                            | Astro / TypeScript の型チェック（※一括チェックではない）                                |
@@ -44,6 +45,25 @@ pnpm exec playwright install chromium firefox   # Linux では --with-deps を�
 - 画面テストは確認用のスクリーンショットを `test-results/screenshots/`（Git管理外）に保存します。`output/` は過去の実装記録なので、テストから書き込まないでください（`unit-tests/screenshot-paths.test.mjs` が検査します）。
 - 対象を絞ったテストは、単体なら `node --test unit-tests/<file>.test.mjs`、画面なら `pnpm build:verification` のあとに `pnpm exec playwright test tests/<file>.spec.ts` で実行します。
 - 開発中の素早い確認は `pnpm lint && pnpm format:check && pnpm check && pnpm test:unit`、仕上げは必ず `pnpm verify` です。
+
+## 画面の検証と証拠
+
+- 起動と検証用 CLI: `pnpm verify:ui`。検証用ビルド、プレビューの起動と停止、撮影、確認をまとめて行います。先に Chromium の導入が必要です。
+- 機能マップ: 下の「機能マップ」。撮影する画面は `scripts/verify-ui.mjs` の `screens` にあります。ページを増やしたら `screens` に加えます（漏れは `unit-tests/verify-ui.test.mjs` が検出します）。
+- 証拠の保存先: `verify-ui-results/`（Git管理外）。実行のたびに前回の結果を消します。
+    - `summary.md`: 画面ごとの結果と画像へのリンク
+    - `results.json`: 同じ内容の機械向けデータ
+    - `home-390-dark.png` など: Chromium の 1280px・390px × ライト・ダークで撮ったページ全体
+- 失敗にする条件: 想定と違う HTTP ステータス、コンソールエラー（読み込めない画像などを含む）、横スクロールのはみ出し、ページを開けないこと。1件でもあれば 0 以外で終了します。ビルドや起動に失敗したときは一覧を作らず、原因を標準エラーに出します。
+- ホームのページ送り `/page/<n>/` は、サンプルが10件以下で生成されないため撮影しません。操作（配色切替、目次、リンク移動など）と Firefox も対象外です。これらは `pnpm test` で確かめます。
+- `dist-verification/` を作り直すので、同じ作業コピーで `pnpm test` やほかのビルドと並行実行しないでください。
+
+画面に影響する変更では、次の手順で証拠を確かめます。
+
+1. implementer は、最後の変更のあとに `pnpm verify:ui` を実行し、変更した画面の画像を開いて確かめます。報告には、終了コード、`summary.md` の場所、見た画像を書きます。
+2. reviewer は、差分だけで画面の良し悪しを判断せず、`verify-ui-results/summary.md` を読みます。「生成時刻」が最後の変更より古いとき、または一覧が無いときは、`pnpm verify:ui` を実行し直します。
+3. reviewer は、全行が成功していることを確かめ、変更に関係する画面の PNG を両方の幅と両方の配色で開き、受け入れ条件と照らします。結果が「成功」でも、見た目の正しさは画像で判断します。
+4. reviewer は、`証拠:` の行に `summary.md` の結果と、開いた画像のファイル名を書きます。
 
 ## 本番用と検証用の分離
 

@@ -5,6 +5,7 @@ dist-verification/
 .astro-verification/
 playwright-report/
 test-results/
+verify-ui-results/
 tmp/worktrees/
 .env
 .env.*
