@@ -1,6 +1,10 @@
 import path from "node:path";
 
-const repositoryRoot = path.dirname(import.meta.dirname);
+const repositoryRoot = toPosixPath(path.dirname(import.meta.dirname));
+
+function toPosixPath(filePath) {
+    return filePath.replaceAll(path.sep, "/");
+}
 
 function toSegments(filePath) {
     return filePath.split("/").filter(Boolean);
@@ -17,9 +21,9 @@ function staticString(node) {
 function resolveImport(source, importerDirectory) {
     const [importPath] = source.split(/[?#]/, 1);
     if (importPath.startsWith("/"))
-        return path.join(repositoryRoot, importPath);
+        return path.posix.join(repositoryRoot, importPath);
     if (/^\.\.?\//.test(importPath))
-        return path.resolve(importerDirectory, importPath);
+        return path.posix.join(importerDirectory, importPath);
     return undefined;
 }
 
@@ -65,13 +69,15 @@ function expandBraces(pattern, searchFrom = 0) {
 }
 
 function resolveGlobBase(base, importerDirectory) {
-    if (base?.startsWith("/")) return path.join(repositoryRoot, base);
-    return path.resolve(importerDirectory, base ?? "");
+    if (base?.startsWith("/")) return path.posix.join(repositoryRoot, base);
+    return path.posix.join(importerDirectory, base ?? "");
 }
 
 function resolveGlob(pattern, baseDirectory) {
-    if (pattern.startsWith("/")) return path.join(repositoryRoot, pattern);
-    if (/^\.\.?\//.test(pattern)) return path.join(baseDirectory, pattern);
+    if (pattern.startsWith("/"))
+        return path.posix.join(repositoryRoot, pattern);
+    if (/^\.\.?\//.test(pattern))
+        return path.posix.join(baseDirectory, pattern);
     if (pattern.startsWith("**")) return `/${pattern}`;
     return undefined;
 }
@@ -142,9 +148,11 @@ export const importBoundary = {
     },
     create(context) {
         const [{ directories, message }] = context.options;
-        const importerDirectory = path.dirname(context.physicalFilename);
+        const importerDirectory = toPosixPath(
+            path.dirname(path.resolve(context.physicalFilename)),
+        );
         const forbiddenDirectories = directories.map((directory) =>
-            path.join(repositoryRoot, directory),
+            path.posix.join(repositoryRoot, directory),
         );
 
         function checkSource(node) {

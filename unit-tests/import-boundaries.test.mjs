@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { ESLint } from "eslint";
+import { ESLint, Linter } from "eslint";
+import tseslint from "typescript-eslint";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const eslint = new ESLint({ cwd: root });
@@ -518,3 +520,188 @@ for (const filePath of [
         );
     });
 }
+
+const windowsRoot = "C:\\repo";
+
+async function importRuleWithWindowsPaths() {
+    const ruleUrl = new URL(
+        "../eslint-rules/import-boundary.mjs?windows-paths",
+        import.meta.url,
+    ).href;
+    const windowsPathUrl = "virtual:windows-path";
+    const windowsDirectory = path.win32.join(windowsRoot, "eslint-rules");
+    const hooks = registerHooks({
+        resolve(specifier, context, nextResolve) {
+            return context.parentURL === ruleUrl &&
+                ["node:path", "path"].includes(specifier)
+                ? { url: windowsPathUrl, shortCircuit: true }
+                : nextResolve(specifier, context);
+        },
+        load(url, context, nextLoad) {
+            if (url === windowsPathUrl)
+                return {
+                    format: "module",
+                    source: `import path from "node:path";\nexport default path.win32;\nexport const { ${Object.keys(path.win32).join(", ")} } = path.win32;\n`,
+                    shortCircuit: true,
+                };
+            const loaded = nextLoad(url, context);
+            if (url !== ruleUrl) return loaded;
+            const source = Buffer.from(loaded.source).toString("utf8");
+            return {
+                ...loaded,
+                source: `import.meta.dirname = ${JSON.stringify(windowsDirectory)};\n${source}`,
+            };
+        },
+    });
+    try {
+        return (await import(ruleUrl)).importBoundary;
+    } finally {
+        hooks.deregister();
+    }
+}
+
+const windowsRule = await importRuleWithWindowsPaths();
+
+async function assertWindowsReports(filePath, code, expectedCount) {
+    const physicalFilename = path.win32.join(windowsRoot, filePath);
+    const { rules } = await eslint.calculateConfigForFile(
+        path.join(root, filePath),
+    );
+    const [, options] = rules["blog/import-boundary"];
+    const rule = {
+        meta: windowsRule.meta,
+        create: (context) =>
+            windowsRule.create(
+                Object.create(context, {
+                    filename: { value: physicalFilename },
+                    physicalFilename: { value: physicalFilename },
+                }),
+            ),
+    };
+    const messages = new Linter()
+        .verify(
+            code,
+            {
+                files: ["**/*.ts"],
+                languageOptions: { parser: tseslint.parser },
+                plugins: { windows: { rules: { "import-boundary": rule } } },
+                rules: { "windows/import-boundary": ["error", options] },
+            },
+            { filename: "example.ts" },
+        )
+        .map(({ message }) => message);
+    assert.equal(
+        messages.length,
+        expectedCount,
+        `${physicalFilename} の境界違反は${expectedCount}件のはずが${messages.length}件でした:\n${code}${messages.join("\n")}`,
+    );
+    assert.deepEqual(messages, Array(expectedCount).fill(options.message));
+}
+
+const windowsImportForms = {
+    ...importForms,
+    ...valueExportForms,
+    ...otherSourceForms,
+    "import = require()": (source) =>
+        `import value = require("${source}");\nconsole.log(value);\n`,
+};
+
+for (const { from, file } of layers) {
+    const filePath = `src/${from}/${file}`;
+    const nestedFilePath = `src/${from}/nested/${file}`;
+
+    for (const [form, createCode] of Object.entries(windowsImportForms)) {
+        test(`Windows のパス区切りでも ${filePath} から src/pages への ${form} を禁止し、設定したメッセージを1件出す`, async () => {
+            await assertWindowsReports(
+                filePath,
+                createCode("../pages/index.astro"),
+                1,
+            );
+        });
+
+        test(`Windows のパス区切りでも ${filePath} から src/utils への ${form} は許可する`, async () => {
+            await assertWindowsReports(
+                filePath,
+                createCode("../utils/example"),
+                0,
+            );
+        });
+    }
+
+    for (const [importer, source] of [
+        [filePath, "../pages"],
+        [filePath, "../data/../pages/example"],
+        [filePath, ".././pages/example"],
+        [filePath, "..//pages/example"],
+        [filePath, "../../src/data/../pages/example"],
+        [filePath, "/src/pages/example"],
+        [filePath, "/src/data/../pages/example"],
+        [filePath, "../pages/index.astro?raw"],
+        [nestedFilePath, "../../pages/example"],
+    ]) {
+        test(`Windows のパス区切りでも ${importer} から ${source} への import を禁止し、設定したメッセージを1件出す`, async () => {
+            await assertWindowsReports(importer, staticImport(source), 1);
+        });
+    }
+
+    for (const [importer, source] of [
+        [filePath, "../pages/../utils/example"],
+        [filePath, "/src/utils/example"],
+        [filePath, "/src/pages/../utils/example"],
+        [filePath, "../pages-extra/example"],
+        [filePath, "/src/pages-extra/example"],
+        [filePath, "astro/components"],
+        [nestedFilePath, "../pages/example"],
+    ]) {
+        test(`Windows のパス区切りでも ${importer} から ${source} への import は許可する`, async () => {
+            await assertWindowsReports(importer, staticImport(source), 0);
+        });
+    }
+
+    for (const globArguments of globsReachingPages) {
+        test(`Windows のパス区切りでも ${filePath} で src/pages を指す import.meta.glob(${globArguments}) を禁止し、設定したメッセージを1件出す`, async () => {
+            await assertWindowsReports(filePath, globCall(globArguments), 1);
+        });
+    }
+
+    test(`Windows のパス区切りでも ${filePath} で配列の import.meta.glob は src/pages を指す要素の数だけエラーを出す`, async () => {
+        await assertWindowsReports(
+            filePath,
+            globCall('["../data/*.ts", "../pages/*.astro", "!../pages/**"]'),
+            2,
+        );
+    });
+
+    for (const globArguments of [
+        ...globsOutsidePages,
+        '"../pages-extra/*.astro"',
+        '"/src/pages-extra/**/*.astro"',
+        '["./*.ts", "!../pages-extra/**"]',
+        '"./*.astro", { base: "../pages-extra" }',
+        '"../{data,pages-extra}/*"',
+    ]) {
+        test(`Windows のパス区切りでも ${filePath} で src/pages を指さない import.meta.glob(${globArguments}) は許可する`, async () => {
+            await assertWindowsReports(filePath, globCall(globArguments), 0);
+        });
+    }
+}
+
+for (const from of dataLayer) {
+    for (const to of ["components", "layouts", "styles"]) {
+        test(`Windows のパス区切りでも src/${from} から src/${to} への import と import.meta.glob を禁止し、設定したメッセージを1件ずつ出す`, async () => {
+            await assertWindowsReports(
+                `src/${from}/example.ts`,
+                `${staticImport(`../${to}/${uiFiles[to]}`)}${globCall(`"../${to}/*"`)}`,
+                2,
+            );
+        });
+    }
+}
+
+test("Windows のパス区切りでも src/components から src/layouts への import と import.meta.glob を許可する", async () => {
+    await assertWindowsReports(
+        "src/components/Example.astro",
+        `${staticImport("../layouts/HomeLayout.astro")}${globCall('"../layouts/*.astro"')}`,
+        0,
+    );
+});
