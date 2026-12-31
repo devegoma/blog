@@ -43,7 +43,7 @@ pnpm exec playwright install chromium firefox   # Linux では --with-deps を�
 | `pnpm build:verification` / `pnpm preview:verification` | サンプルだけの検証用を `dist-verification/` に生成 / 確認                               |
 
 - 同じ作業コピーで `pnpm test` を並行実行しないでください（`test-results/` や出力先を共有します）。
-- 画面テストは確認用のスクリーンショットを `test-results/screenshots/`（Git管理外）に保存します。`output/` は過去の実装記録なので、テストから書き込まないでください（`unit-tests/screenshot-paths.test.mjs` が検査します）。
+- 画面テストは確認用のスクリーンショットを `test-results/screenshots/`（Git管理外）に保存します。`output/` は過去の実装記録なので、テストから書き込まないでください（`unit-tests/screenshot-paths.test.mjs` が、`tests/` の spec と補助ファイル、`playwright.config.ts` を検査します）。
 - 対象を絞ったテストは、単体なら `node --test unit-tests/<file>.test.mjs`、画面なら `pnpm build:verification` のあとに `pnpm exec playwright test tests/<file>.spec.ts` で実行します。
 - 開発中の素早い確認は `pnpm lint && pnpm format:check && pnpm check && pnpm test:unit`、仕上げは必ず `pnpm verify` です。
 
